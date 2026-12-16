@@ -1,0 +1,56 @@
+name: Build iPhone IPA (Unsigned for Sideloadly)
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+      - master
+
+jobs:
+  build-ios-ipa:
+    name: Build iOS Release IPA on macOS
+    runs-on: macos-latest
+
+    steps:
+      - name: Checkout Source Code
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter Stable
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Install Dependencies & Build iOS App (No Codesign)
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -f "shenzhen_translator/pubspec.yaml" ]; then
+            cd shenzhen_translator
+          fi
+
+          flutter --version
+          flutter pub get
+
+          cd ios
+          pod install --repo-update
+          cd ..
+
+          flutter build ios --release --no-codesign
+
+          rm -rf build/ios/ipa_payload
+          mkdir -p build/ios/ipa_payload/Payload
+          cp -R build/ios/iphoneos/Runner.app build/ios/ipa_payload/Payload/Runner.app
+
+          cd build/ios/ipa_payload
+          zip -qry "$GITHUB_WORKSPACE/MY-CN-Shenzhen-Translator-iOS.ipa" Payload
+          ls -lh "$GITHUB_WORKSPACE/MY-CN-Shenzhen-Translator-iOS.ipa"
+
+      - name: Upload iPhone IPA Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: MY-CN-Shenzhen-Translator-iOS-IPA
+          path: MY-CN-Shenzhen-Translator-iOS.ipa
+          if-no-files-found: error
+          retention-days: 30

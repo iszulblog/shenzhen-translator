@@ -1,0 +1,4 @@
+*.apk
+*.ipa
+shenzhen_translator/build/
+shenzhen_translator/.dart_tool/
